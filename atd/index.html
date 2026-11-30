@@ -3,306 +3,502 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Evaluación del Curso – Vista Estudiante</title>
+  <title>Quiz – Análisis de Toma de Decisiones</title>
   <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      background: #f1f5f9;
-      margin: 0;
-      padding: 16px;
-      color: #1e293b;
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
     }
-    .card {
-      max-width: 700px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 14px;
-      padding: 24px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-    }
-    .status-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 13.5px;
-      white-space: nowrap;
-    }
-    .dot { width: 11px; height: 11px; border-radius: 50%; }
-    .online { background: #dcfce7; color: #166534; }
-    .online .dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    .offline { background: #fee2e2; color: #991b1b; }
-    .offline .dot { background: #ef4444; }
-
-    label { font-weight: 600; font-size: 14px; color: #334155; }
     input {
-      width: 100%;
-      padding: 12px;
-      margin: 6px 0 14px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 16px;
+      -webkit-user-select: text !important;
+      -moz-user-select: text !important;
+      user-select: text !important;
     }
-    button {
-      width: 100%;
-      padding: 14px;
-      border: none;
-      border-radius: 10px;
-      background: #1d4ed8;
-      color: #ffffff;
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background 0.15s ease;
+    @media print {
+      html, body { display: none !important; visibility: hidden !important; }
     }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f1f5f9; margin: 0; padding: 16px; color: #1e293b; overflow-x: hidden; }
+    .card { position: relative; max-width: 720px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); transition: filter 0.08s ease; }
+    .card.blur-lock { filter: blur(24px) brightness(0.05) !important; pointer-events: none !important; }
+    .watermark-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: rgba(15, 23, 42, 0.055);
+      transform: rotate(-24deg); text-align: center; white-space: pre-wrap;
+    }
+    .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .online { background: #dcfce7; color: #166534; } .online .dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .offline { background: #fee2e2; color: #991b1b; } .offline .dot { background: #ef4444; }
+    input { width: 100%; padding: 12px; margin: 6px 0 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+    button { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #1d4ed8; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.15s; }
     button:hover:not(:disabled) { background: #1e40af; }
     button:disabled { background: #94a3b8; cursor: not-allowed; }
-    .btn-retry {
-      background: #059669;
-      margin-top: 14px;
-    }
-    .btn-retry:hover:not(:disabled) { background: #047857; }
-
-    .info-box {
-      background: #eff6ff;
-      border-left: 4px solid #2563eb;
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 14px;
-      margin-bottom: 16px;
-      line-height: 1.55;
-    }
-
-    /* Protección anti-selección y anti-copia durante el examen */
-    .quiz-protected {
-      user-select: none;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-    }
-    .no-pointer-text { pointer-events: none; }
-
-    .q-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 10px 14px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      gap: 8px;
-    }
-    .timer {
-      font-size: 19px;
-      font-weight: 800;
-      color: #dc2626;
-      white-space: nowrap;
-    }
-    #qText {
-      font-size: 17px;
-      line-height: 1.45;
-      margin: 0 0 14px 0;
-      color: #0f172a;
-    }
-    .opt {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 12px 14px;
-      margin: 9px 0;
-      border: 2px solid #e2e8f0;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: 0.15s;
-      background: #ffffff;
-      font-size: 15px;
-      line-height: 1.4;
-    }
+    .btn-next { background: #0f172a; }
+    .btn-next:hover:not(:disabled) { background: #1e293b; }
+    .btn-secondary { background: #0f766e; margin-top: 14px; }
+    .btn-secondary:hover:not(:disabled) { background: #115e59; }
+    .info-box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+    #qText, .opt span { pointer-events: none !important; }
+    .opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin: 9px 0; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: 0.15s; font-size: 15px; line-height: 1.4; font-weight: 500; }
     .opt:hover { border-color: #93c5fd; background: #f8fafc; }
     .opt.selected { border-color: #2563eb; background: #eff6ff; font-weight: 600; }
-    .opt.correct-fb { border-color: #16a34a !important; background: #dcfce7 !important; color: #14532d; font-weight: 700; }
-    .opt.wrong-fb { border-color: #dc2626 !important; background: #fee2e2 !important; color: #7f1d1d; font-weight: 700; }
-
+    .opt.correct-box { border-color: #16a34a !important; background: #dcfce7 !important; color: #14532d; font-weight: 700; }
+    .opt.wrong-box { border-color: #dc2626 !important; background: #fee2e2 !important; color: #7f1d1d; font-weight: 700; }
+    .opt-tag { font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .feedback-banner { padding: 12px 16px; border-radius: 10px; margin-top: 14px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+    .fb-ok { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .fb-err { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+    .timer { font-size: 20px; font-weight: 800; color: #dc2626; background: #fef2f2; padding: 4px 12px; border-radius: 8px; border: 1px solid #fecaca; }
     .hidden { display: none !important; }
-    .metric-box {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      padding: 18px;
-      text-align: center;
-      margin-top: 14px;
-    }
-    .score-summary {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .score-pill {
-      background: #f1f5f9;
-      border-radius: 10px;
-      padding: 12px 8px;
-      text-align: center;
-    }
-
-    /* Escudo negro si intenta cambiar de pestaña o capturar */
-    #privacyShield {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #0f172a;
-      color: #f8fafc;
-      z-index: 99999;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      font-size: 18px;
-      font-weight: 700;
-    }
+    .metric-box { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 24px; text-align: center; margin-top: 16px; }
+    .shield-warn { position: fixed; inset: 0; background: #000000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 99999; }
   </style>
 </head>
-<body oncontextmenu="return false;" ondragstart="return false;">
-  <div id="privacyShield">
-    <div>
-      ⚠ Pantalla protegida durante la evaluación.<br>
-      <span style="font-size:14px; font-weight:400; color:#94a3b8;">Vuelve a esta ventana para continuar respondiendo.</span>
-    </div>
+<body oncontextmenu="return false;" ondragstart="return false;" onselectstart="return false;">
+  <div id="watermarkLayer" class="watermark-layer hidden"></div>
+
+  <div id="shieldOverlay" class="shield-warn hidden">
+    <h2 style="color:#f87171; margin-bottom:8px;">🚫 Acción Bloqueada – Evaluación Protegida</h2>
+    <p id="shieldReason" style="max-width:480px; color:#e2e8f0; line-height:1.5;">
+      No está permitido realizar capturas de pantalla, copiar contenido, abrir herramientas de desarrollo ni abandonar la ventana del examen.
+    </p>
+    <button onclick="desactivarEscudo()" style="max-width:260px; margin-top:18px; background:#dc2626;">Regresar al Examen</button>
   </div>
 
-  <div class="card">
+  <div id="mainCard" class="card">
     <div class="status-bar">
-      <strong id="courseHeader">Evaluación del Curso</strong>
-      <span id="statusBadge" class="badge offline"><span class="dot"></span><span id="statusText">Verificando...</span></span>
+      <strong>UNASAM – Análisis de Toma de Decisiones</strong>
+      <span id="statusBadge" class="badge offline"><span class="dot"></span><span id="statusText">Conectando...</span></span>
     </div>
 
-    <!-- PANTALLA INICIO -->
+    <!-- PANTALLA DE INGRESO -->
     <div id="viewLogin">
-      <h2 style="margin-top:0;">Ingreso a la Evaluación</h2>
+      <h2 style="margin-top:0;">Evaluación: Análisis de Toma de Decisiones</h2>
       <div class="info-box">
         <strong>Indicaciones importantes:</strong><br>
         • Ingresa tu <strong>Código de estudiante o DNI</strong> y tus <strong>Nombres y Apellidos completos</strong>.<br>
-        • Intentos permitidos: <strong id="infoIntentos">2 intentos</strong> (en cada intento las preguntas y alternativas cambian de orden).<br>
-        • Duración por pregunta: <strong id="infoTiempos">Fácil: 10 s | Media: 15 s | Difícil: 20 s</strong>.
+        • Dispones de hasta <strong><span id="lblMaxIntentos">2</span> intento(s)</strong> según lo configurado por el docente.<br>
+        • Tiempos por nivel: <strong>Básico: <span id="lblTB">10</span> s</strong> | <strong>Intermedio: <span id="lblTI">15</span> s</strong> | <strong>Avanzado: <span id="lblTA">20</span> s</strong>.<br>
+        • En cada intento se baraja el orden de las preguntas y sus alternativas. Está bloqueado copiar o capturar pantalla.
       </div>
-      <label for="dni">Código de estudiante o DNI</label>
-      <input type="text" id="dni" placeholder="Ej. 20211234 o 45678912" autocomplete="off" />
-      <label for="nombre">Nombres y Apellidos completos</label>
+      <label for="dni"><strong>Código de estudiante o DNI</strong></label>
+      <input type="text" id="dni" placeholder="Ej. 20191234 o 45678912" autocomplete="off" />
+      <label for="nombre"><strong>Nombres y Apellidos completos</strong></label>
       <input type="text" id="nombre" placeholder="Ej. Juan Carlos Pérez López" autocomplete="off" />
-      <button id="btnIniciar" onclick="iniciarQuiz(false)" disabled>Esperando activación del docente...</button>
+      <button id="btnIniciar" onclick="iniciarQuiz()" disabled>Esperando activación del docente...</button>
       <p id="loginMsg" style="color:#dc2626; font-weight:600; margin-top:10px;"></p>
     </div>
 
-    <!-- PANTALLA QUIZ -->
-    <div id="viewQuiz" class="hidden quiz-protected">
-      <div class="q-header">
-        <span id="qMeta" style="font-weight:700; font-size:13.5px; color:#334155;"></span>
-        <span class="timer">⏱ <span id="qTimer">0s</span></span>
+    <!-- PANTALLA DE EVALUACIÓN -->
+    <div id="viewQuiz" class="hidden">
+      <div class="status-bar">
+        <span id="qMeta" style="font-weight:700; color:#334155; font-size:14px;"></span>
+        <span class="timer">⏱ <span id="qTimer">0</span>s</span>
       </div>
-      <h3 id="qText" class="no-pointer-text"></h3>
+      <h3 id="qText" style="line-height:1.45; margin-bottom:14px;"></h3>
       <div id="qOptions"></div>
-      <button id="btnConfirmar" onclick="confirmarYAvanzar()" style="margin-top:14px;">Confirmar y Siguiente</button>
+      <div id="qFeedback" class="feedback-banner hidden"></div>
+      <button id="btnConfirmar" onclick="verificarRespuesta(false)" style="margin-top:16px;">Confirmar respuesta</button>
+      <button id="btnSiguiente" onclick="avanzarPregunta()" class="btn-next hidden" style="margin-top:16px;">Siguiente pregunta →</button>
     </div>
 
     <!-- PANTALLA FINAL -->
     <div id="viewEnd" class="hidden">
-      <h2 style="margin-top:0; color:#166534;">¡Evaluación Finalizada!</h2>
-      <p id="endStudentMsg" style="font-weight:600; color:#334155;"></p>
-
-      <div class="score-summary">
-        <div class="score-pill">
-          <div style="font-size:12px; color:#64748b;">Tu Nota</div>
-          <div id="endNota" style="font-size:24px; font-weight:800; color:#1d4ed8;">0.00</div>
-        </div>
-        <div class="score-pill">
-          <div style="font-size:12px; color:#64748b;">Aciertos</div>
-          <div id="endAciertos" style="font-size:24px; font-weight:800; color:#16a34a;">0</div>
-        </div>
-        <div class="score-pill">
-          <div style="font-size:12px; color:#64748b;">Desaciertos</div>
-          <div id="endDesaciertos" style="font-size:24px; font-weight:800; color:#dc2626;">0</div>
-        </div>
-      </div>
-
+      <h2 style="text-align:center; margin-top:0; margin-bottom:6px; color:#166534;">¡Evaluación Finalizada!</h2>
+      <p id="endStudentMsg" style="text-align:center; color:#475569; margin-top:0;"></p>
       <div class="metric-box">
-        <div style="font-size:13.5px; color:#64748b;">Promedio General de la Nota Máxima del Curso</div>
-        <div id="avgMaxDisplay" style="font-size:34px; font-weight:800; color:#1d4ed8; margin-top:4px;">--</div>
+        <div style="font-size:15px; color:#64748b; font-weight:600;">Nota Obtenida</div>
+        <div id="finalNotaDecimal" style="font-size:48px; font-weight:800; color:#1d4ed8; margin:6px 0;">0.00</div>
+        <div id="finalAciertosFrac" style="font-size:22px; font-weight:700; color:#0f172a;">0/20</div>
       </div>
-
-      <!-- Botón directo al 2.° intento cuando está habilitado -->
-      <button id="btnSegundoIntento" class="btn-retry hidden" onclick="iniciarQuiz(true)">
-        Iniciar 2.° Intento (Preguntas y alternativas mezcladas) →
-      </button>
-      <p id="endFinalNotice" style="font-size:13px; color:#64748b; text-align:center; margin-top:12px;"></p>
+      <button id="btnSegundoIntento" class="btn-secondary hidden" onclick="iniciarSegundoIntento()">Realizar 2.° Intento Ahora</button>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. URL DE GOOGLE APPS SCRIPT DEL CURSO
-    // =========================================================================
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwxj3nKY5U_wH9ajiZzcnYYvOiwj1gEAEojg3Vr28oVojH5uy7DOelQKMhPyhieG4Pohw/exec";
+    // PEGA AQUÍ LA URL DE IMPLEMENTACIÓN (/exec) DE GOOGLE APPS SCRIPT DE ATD
+    const SCRIPT_URL = "PEGA_AQUI_LA_URL_EXEC_DE_ATD";
 
-    // =========================================================================
-    // 2. BANCO DE PREGUNTAS DEL CURSO (Se barajan en cada intento)
-    // =========================================================================
+    // BANCO DE 20 PREGUNTAS AUTOCONTENIDO – ANÁLISIS DE TOMA DE DECISIONES (ATD)
     const PREGUNTAS = [
-      { id: 1, nivel: "Básico", tiempo: 10, bloom: "Recordar", texto: "Según Laudon & Laudon, un SI integra personas, procesos, datos y tecnología. ¿Qué plataforma del MEF integra presupuesto, tesorería, contabilidad y endeudamiento?", opciones: ["SIGA", "SIAF", "SEACE", "PLAME", "INVIERTE.PE"], correctas: [1] },
-      { id: 2, nivel: "Básico", tiempo: 10, bloom: "Recordar", texto: "¿Qué organismo administra actualmente el SEACE y la plataforma PLADICOP bajo la Ley 32069?", opciones: ["MEF", "SUNAT", "OECE", "PCM", "SBN"], correctas: [2] },
-      { id: 3, nivel: "Básico", tiempo: 10, bloom: "Recordar", texto: "¿Qué norma establece el marco legal de la Ley de Gobierno Digital en el Perú?", opciones: ["DL 1439", "Ley 32069", "DL 1412", "DL 1252", "Ley 32513"], correctas: [2] },
-      { id: 4, nivel: "Básico", tiempo: 10, bloom: "Recordar", texto: "¿Cuáles de los siguientes módulos pertenecen al SIGA? (Selecciona 3)", opciones: ["Logística", "Almacén", "Patrimonio", "Endeudamiento Público", "PLAME"], correctas: [0, 1, 2] },
-      { id: 5, nivel: "Básico", tiempo: 10, bloom: "Comprender", texto: "En la Consulta Amigable del MEF, ¿cómo se calcula el avance de ejecución presupuestal?", opciones: ["Certificado ÷ PIA", "Compromiso ÷ PIM", "Devengado ÷ PIM", "Girado ÷ PIA", "Pagado ÷ Certificado"], correctas: [2] },
-      { id: 6, nivel: "Básico", tiempo: 10, bloom: "Recordar", texto: "¿Qué entidades administran T-Registro/PLAME e INVIERTE.PE respectivamente? (Selecciona 2)", opciones: ["SUNAT (T-Registro/PLAME)", "MEF - DGPMI (INVIERTE.PE)", "OECE (INVIERTE.PE)", "PCM (PLAME)", "Contraloría (T-Registro)"], correctas: [0, 1] },
-      { id: 7, nivel: "Intermedio", tiempo: 15, bloom: "Comprender", texto: "Caso Bono Familiar Universal (S/ 579 180 de perjuicio): ¿qué fallas de datos detectó la Contraloría? (Selecciona 2)", opciones: ["Carga parcialmente manual del padrón", "Falta de configuración y validación del software", "Exceso de interoperabilidad PIDE", "Uso del catálogo SIGA", "Cierre del año fiscal"], correctas: [0, 1] },
-      { id: 8, nivel: "Intermedio", tiempo: 15, bloom: "Comprender", texto: "¿Cuáles son los módulos que conforman el SIAF Web? (Selecciona 3)", opciones: ["MPP (Presupuestario)", "MAD (Administrativo)", "MADAF (Autorizaciones)", "PAC (Plan Anual)", "SBN (Patrimonio)"], correctas: [0, 1, 2] },
-      { id: 9, nivel: "Intermedio", tiempo: 15, bloom: "Aplicar", texto: "Caso Universidad Pública: surge una compra urgente de software no prevista. ¿Qué debe hacerse antes de convocar? (Selecciona 2)", opciones: ["Modificar el PAC con sustento", "Registrar la modificación en SEACE/PLADICOP", "Emitir el devengado directo en SIAF", "Dar de baja en SIGA", "Omitir requerimiento"], correctas: [0, 1] },
-      { id: 10, nivel: "Intermedio", tiempo: 15, bloom: "Aplicar", texto: "En el SIAF, ¿qué requisitos son obligatorios para registrar el Devengado sin observaciones de control? (Selecciona 2)", opciones: ["Conformidad del área usuaria o almacén", "Comprobante de pago sustentatorio", "Publicación en El Peruano", "Pago bancario previo", "Aprobación del Tribunal"], correctas: [0, 1] },
-      { id: 11, nivel: "Intermedio", tiempo: 15, bloom: "Comprender", texto: "¿Qué afirmaciones describen correctamente a la PIDE? (Selecciona 2)", opciones: ["Permite consumir servicios de información entre entidades", "La administra la SGTD de la PCM", "Es una base de datos central única", "Reemplaza al SIAF", "Comparte datos sin control de acceso"], correctas: [0, 1] },
-      { id: 12, nivel: "Intermedio", tiempo: 15, bloom: "Recordar", texto: "¿Cuáles son las tres etapas de la Cadena de Abastecimiento Público (DL 1439)? (Selecciona 3)", opciones: ["Programación", "Adquisición", "Administración", "Endeudamiento", "Liquidación tributaria"], correctas: [0, 1, 2] },
-      { id: 13, nivel: "Intermedio", tiempo: 15, bloom: "Aplicar", texto: "Un municipio exige un documento que otra entidad ya posee. ¿Qué norma prohíbe esto si hay interoperabilidad?", opciones: ["Ley 32069", "Decreto Legislativo N.° 1246", "DL 1440", "DS 217-2019-EF", "Ley 29158"], correctas: [1] },
-      { id: 14, nivel: "Intermedio", tiempo: 15, bloom: "Comprender", texto: "¿Qué relación existe entre el SIGA y el SIAF en el flujo del gasto? (Selecciona 2)", opciones: ["El SIGA alimenta al SIAF con información logística", "La orden de compra se vincula con certificación y compromiso SIAF", "El SIGA reemplaza al SIAF en pagos", "El SIAF controla existencias físicas", "No comparten clasificadores"], correctas: [0, 1] },
-      { id: 15, nivel: "Intermedio", tiempo: 15, bloom: "Comprender", texto: "¿Qué fases de la contratación pública se registran obligatoriamente en SEACE/PLADICOP? (Selecciona 3)", opciones: ["Actos preparatorios", "Selección", "Ejecución contractual", "Planilla mensual", "Evaluación del PIA"], correctas: [0, 1, 2] },
-      { id: 16, nivel: "Intermedio", tiempo: 15, bloom: "Aplicar", texto: "Caso Hospital Víctor Ramos Guardia (Huaraz, S/ 43 920): ¿qué medidas evitan pagos irregulares de bonos? (Selecciona 2)", opciones: ["Integrar registros de personal, asistencia y planillas", "Validar requisitos de elegibilidad y aprobaciones", "Eliminar controles posteriores", "Usar hojas Excel aisladas", "Desactivar tesorería"], correctas: [0, 1] },
-      { id: 17, nivel: "Avanzado", tiempo: 20, bloom: "Analizar", texto: "Caso SISFOH (86 000 hogares mal clasificados): ¿qué impacto directo genera en la gestión pública? (Selecciona 2)", opciones: ["Pérdida de precisión en focalización social", "Asignación ineficiente de recursos y políticas desalineadas", "Aumento automático del PIA", "Mayor velocidad de girado", "Fin de la interoperabilidad"], correctas: [0, 1] },
-      { id: 18, nivel: "Avanzado", tiempo: 20, bloom: "Analizar", texto: "Caso Municipalidad de Áncash (padrones en Excel y demoras): ¿qué arquitectura resuelve las causas raíz? (Selecciona 3)", opciones: ["Depurar base y validar DNI con interoperabilidad", "Automatizar alertas y seguimiento de reclamos", "Gobernanza de datos con indicadores de duplicidad", "Comprar PCs rápidas manteniendo Excel", "Restringir reclamos ciudadanos"], correctas: [0, 1, 2] },
-      { id: 19, nivel: "Avanzado", tiempo: 20, bloom: "Analizar", texto: "¿Qué secuencia lógica entre POI, PIA y PAC garantiza el alineamiento y legalidad del gasto?", opciones: ["PAC define metas → PIA elige proveedores → POI paga", "POI define qué se hará → PIA asegura recursos → PAC organiza contrataciones", "PIA define necesidades → PAC aprueba presupuesto → POI ejecuta", "PAC reemplaza al POI", "Operan independientemente"], correctas: [1] },
-      { id: 20, nivel: "Avanzado", tiempo: 20, bloom: "Analizar", texto: "Ante filtraciones (RENIEC 2025, PNP, Telegram 2026), ¿qué equilibrio exige un SI público moderno? (Selecciona 2)", opciones: ["Interoperabilidad con controles de acceso y trazabilidad", "Finalidad legítima y seguridad supervisada por la ANPD", "Bloquear todo intercambio de datos", "Ignorar protección de datos por eficiencia", "Publicar padrones completos en web"], correctas: [0, 1] }
+      // ================= NIVEL BÁSICO (Preguntas 1 a 6) =================
+      {
+        id: 1,
+        nivel: "Básico",
+        bloom: "Comprender",
+        texto: "¿Qué condiciones reales caracterizan el entorno en el que un gerente toma decisiones dentro de una organización? (Marque las alternativas correctas)",
+        opciones: [
+          "Información imperfecta",
+          "Recursos limitados y tiempo limitado",
+          "Consecuencias que afectan a otras personas",
+          "Certeza absoluta sobre todos los resultados futuros",
+          "Ausencia total de restricciones organizacionales"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 2,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿Cuáles son las cuatro categorías en las que se clasifican las decisiones según la posibilidad de predecir sus consecuencias? (Marque las alternativas correctas)",
+        opciones: [
+          "Certidumbre y riesgo",
+          "Incertidumbre",
+          "Conflicto",
+          "Improvisación unilateral",
+          "Rutina operativa"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 3,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿Qué herramientas de software especializado se emplean para resolver modelos cuantitativos en la toma de decisiones gerenciales? (Marque las alternativas correctas)",
+        opciones: [
+          "WINQSB",
+          "STATGRAPHICS",
+          "SPSS",
+          "AutoCAD",
+          "CorelDRAW"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 4,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿Con qué otro nombre se conoce formalmente a la Ciencia de la Administración? (Marque la respuesta correcta)",
+        opciones: [
+          "Investigación Operacional",
+          "Auditoría Forense",
+          "Contabilidad Gubernamental",
+          "Gestión del Talento Humano",
+          "Psicología Organizacional"
+        ],
+        correctas: [0]
+      },
+      {
+        id: 5,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "En el proceso básico para decidir, ¿cuál es el primer paso que debe realizar el decisor? (Marque la respuesta correcta)",
+        opciones: [
+          "Determinar claramente la meta",
+          "Seleccionar la técnica estadística",
+          "Implementar la solución inmediatamente",
+          "Buscar responsables externos",
+          "Calcular el valor esperado"
+        ],
+        correctas: [0]
+      },
+      {
+        id: 6,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿En qué dirección se resuelve numéricamente un árbol de decisión para obtener el plan óptimo de acción? (Marque la respuesta correcta)",
+        opciones: [
+          "De derecha a izquierda",
+          "De izquierda a derecha",
+          "De arriba hacia abajo únicamente",
+          "Desde el nodo raíz hacia las ramas finales",
+          "En orden alfabético de los eventos"
+        ],
+        correctas: [0]
+      },
+
+      // ================= NIVEL INTERMEDIO (Preguntas 7 a 16) =================
+      {
+        id: 7,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "Respecto a la relación entre la calidad de una decisión y su resultado, ¿qué afirmaciones son verdaderas? (Marque las alternativas correctas)",
+        opciones: [
+          "Una buena decisión no garantiza siempre resultados exitosos, sino un proceso racional y analítico",
+          "Puede existir una mala decisión que produzca un buen resultado por azar",
+          "La evaluación continua y el aprendizaje fortalecen las capacidades decisorias",
+          "Una buena decisión se define únicamente porque produjo ganancias inmediatas",
+          "Si dos gerentes deciden igual con la misma información, quien tuvo mal resultado decidió mal"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 8,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Cuáles de los siguientes estilos corresponden a perfiles de decisores? (Marque las alternativas correctas)",
+        opciones: [
+          "Pensador y cowboy (repentino)",
+          "Maquiavélico (el fin justifica los medios)",
+          "Historiador y cauteloso",
+          "Autómata determinista",
+          "Especulador bursátil"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 9,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "En la estructura de un problema de decisión, ¿qué elementos forman parte de sus componentes principales? (Marque las alternativas correctas)",
+        opciones: [
+          "El decisor y el analista",
+          "Factores controlables y factores incontrolables",
+          "Resultados posibles y restricciones ambientales/estructurales",
+          "Únicamente los estados financieros auditados",
+          "Exclusivamente las variables controlables por el gerente"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 10,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Qué características distinguen a un modelo determinista frente a un modelo probabilista? (Marque las alternativas correctas)",
+        opciones: [
+          "En el determinista el resultado esperado se conoce con precisión (certeza)",
+          "En el determinista existe una relación directa y previsible entre decisión y resultado",
+          "En el probabilista se incluye riesgo, incertidumbre y análisis estadístico",
+          "El modelo determinista se basa en eventos aleatorios sin datos fijos",
+          "El modelo probabilista asume estabilidad absoluta sin variabilidad"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 11,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Qué ejemplos corresponden a situaciones modeladas bajo un enfoque determinista? (Marque las alternativas correctas)",
+        opciones: [
+          "Una fábrica automatizada que conoce exactamente cuántas piezas produce por hora",
+          "Un banco que aplica una tasa de interés fija en un préstamo",
+          "Una empresa que paga salarios fijos mensuales estables",
+          "Una aerolínea sujeta a retrasos por clima o huelgas",
+          "Una inversión en bolsa expuesta a la volatilidad del mercado"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 12,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Qué diferencia a la toma de decisiones bajo riesgo de la toma de decisiones bajo incertidumbre? (Marque las alternativas correctas)",
+        opciones: [
+          "Bajo riesgo se conocen o pueden estimarse las probabilidades de cada resultado",
+          "Bajo incertidumbre se conocen las alternativas y resultados, pero no las probabilidades",
+          "Bajo incertidumbre se aplican criterios como maximax (optimista) o maximin (conservador)",
+          "Bajo riesgo no existe ningún dato histórico ni modelo probabilístico",
+          "Bajo incertidumbre las consecuencias son deterministas y exactas"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 13,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Qué elementos definen una situación de toma de decisiones bajo conflicto? (Marque las alternativas correctas)",
+        opciones: [
+          "Los resultados están influenciados por un oponente racional con intereses propios",
+          "El oponente también toma decisiones buscando alcanzar sus objetivos",
+          "Estos problemas se analizan mediante la teoría de juegos",
+          "El resultado depende exclusivamente de fenómenos climáticos",
+          "No existe competencia entre actores"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 14,
+        nivel: "Intermedio",
+        bloom: "Recordar",
+        texto: "En la simbología estándar de un árbol de decisión, ¿qué representan los cuadrados y los círculos respectivamente? (Marque las alternativas correctas)",
+        opciones: [
+          "Los cuadrados representan puntos de decisión (alternativas)",
+          "Los círculos representan nodos de eventos (estados inciertos)",
+          "Los triángulos o extremos finales representan resultados económicos",
+          "Los círculos representan decisiones obligatorias del gerente",
+          "Los cuadrados representan probabilidades condicionales"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 15,
+        nivel: "Intermedio",
+        bloom: "Aplicar",
+        texto: "Una alternativa de inversión genera una ganancia de S/ 50,000 con probabilidad 0.6 y una ganancia de S/ 10,000 con probabilidad 0.4. ¿Cuál es su Valor Esperado (VE)? (Marque la respuesta correcta)",
+        opciones: [
+          "S/ 34,000",
+          "S/ 30,000",
+          "S/ 60,000",
+          "S/ 24,000",
+          "S/ 40,000"
+        ],
+        correctas: [0]
+      },
+      {
+        id: 16,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Qué aplicaciones prototipo de la Investigación Operacional / Ciencia de la Administración permiten optimizar las operaciones empresariales? (Marque las alternativas correctas)",
+        opciones: [
+          "Control y falta de existencias (inventarios)",
+          "Puesta en cola y congestión (líneas de espera)",
+          "Planificación y control de proyectos",
+          "Redacción de actas notariales",
+          "Diseño gráfico publicitario"
+        ],
+        correctas: [0, 1, 2]
+      },
+
+      // ================= NIVEL AVANZADO (Preguntas 17 a 20) =================
+      {
+        id: 17,
+        nivel: "Avanzado",
+        bloom: "Aplicar",
+        texto: "Caso Multi-Hardware: Cada CD navideño cuesta $3,500 y se vende a $8,000 (los no vendidos se pierden sin valor). Si se ordenan 200 unidades y la demanda resulta ser de 100 unidades, ¿cuál es la utilidad o pérdida neta en ese escenario? (Marque la respuesta correcta)",
+        opciones: [
+          "Utilidad de $100,000 (Ingreso $800,000 menos Costo $700,000)",
+          "Utilidad de $450,000",
+          "Pérdida de $350,000",
+          "Utilidad de $900,000",
+          "Punto de equilibrio ($0)"
+        ],
+        correctas: [0]
+      },
+      {
+        id: 18,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "En un árbol de decisión para maximizar ganancias: la rama D1 tiene un nodo con E1 (p=0.5, S/ 50,000) y E2 (p=0.5, -S/ 10,000), mientras que la rama D2 tiene un nodo con E3 (p=0.1, S/ 10,000), E4 (p=0.4, S/ 38,000) y E5 (p=0.5, S/ 35,000). ¿Qué decisión conviene elegir y cuál es su valor esperado? (Marque las alternativas correctas)",
+        opciones: [
+          "Elegir D2 porque ofrece el mayor valor esperado",
+          "El valor esperado de D2 es S/ 33,700",
+          "El valor esperado de D1 es S/ 20,000",
+          "Elegir D1 porque su valor esperado es S/ 40,000",
+          "Ambas decisiones tienen exactamente el mismo valor esperado"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 19,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "Caso Gerencial: Una empresa pierde liquidez y evalúa: (A) Despedir 20 trabajadores, (B) Aumentar precios, (C) Pedir un préstamo, o (D) No hacer nada. ¿Qué criterios analíticos debe evaluar el gerente antes de decidir? (Marque las alternativas correctas)",
+        opciones: [
+          "Identificar qué información adicional necesita y qué riesgos tiene cada alternativa",
+          "Evaluar a quién afectará la decisión y qué ocurre si resulta equivocada",
+          "Considerar si cambiaría la decisión al disponer de nueva información",
+          "Elegir 'No hacer nada' porque evita cualquier consecuencia negativa",
+          "Aumentar precios asumiendo que ningún cliente abandonará la empresa"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 20,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "En la metodología de Investigación Operacional / Ciencia de la Administración, ¿qué etapas son indispensables entre la construcción del modelo y su puesta en marcha? (Marque las alternativas correctas)",
+        opciones: [
+          "Validación y verificación para comprobar que el modelo sea coherente y confiable",
+          "Establecimiento de controles para supervisar el comportamiento del sistema",
+          "Análisis de sensibilidad y comunicación de resultados al decisor",
+          "Omitir la validación para ahorrar tiempo antes de implementar",
+          "Eliminar los controles posteriores una vez ejecutada la solución"
+        ],
+        correctas: [0, 1, 2]
+      }
     ];
 
-    // =========================================================================
-    // 3. LÓGICA DE ALEATORIZACIÓN (PREGUNTAS Y ALTERNATIVAS) Y EVALUACIÓN
-    // =========================================================================
     let quizActivo = false;
-    let maxIntentosConfig = 2;
+    let maxIntentos = 2;
     let tiemposConfig = { basico: 10, intermedio: 15, avanzado: 20 };
-
     let intentoActual = 1;
     let preguntasExamen = [];
-    let ultimoOrdenIds = [];
+    let firmaOrdenAnterior = '';
     let idx = 0;
     let aciertos = 0;
     let tiempoTotal = 0;
     let seleccion = new Set();
     let timerInt = null;
     let tiempoRestante = 0;
-    let tiempoPreguntaActual = 10;
-    let bloqueado = false;
+    let respondida = false;
 
-    // Algoritmo Fisher-Yates para mezclar arreglos de forma uniforme
-    function barajar(lista) {
-      const copia = [...lista];
+    // ==================== ESCUDO ANTI-COPIA Y ANTI-CAPTURA ====================
+    function enEvaluacionActiva() {
+      return !document.getElementById('viewQuiz').classList.contains('hidden');
+    }
+
+    function limpiarPortapapeles() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('Captura bloqueada - Evaluación protegida').catch(() => {});
+        }
+      } catch (err) {}
+    }
+
+    function activarEscudo(motivo = 'No está permitido realizar capturas de pantalla, copiar contenido, abrir herramientas de desarrollo ni abandonar la ventana del examen.') {
+      limpiarPortapapeles();
+      document.getElementById('mainCard').classList.add('blur-lock');
+      document.getElementById('shieldReason').textContent = motivo;
+      document.getElementById('shieldOverlay').classList.remove('hidden');
+    }
+
+    function desactivarEscudo() {
+      document.getElementById('shieldOverlay').classList.add('hidden');
+      document.getElementById('mainCard').classList.remove('blur-lock');
+    }
+
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('copy', e => {
+      e.preventDefault();
+      limpiarPortapapeles();
+      activarEscudo('El comando de copiar (Ctrl+C) está deshabilitado en esta evaluación.');
+    });
+    document.addEventListener('cut', e => {
+      e.preventDefault();
+      limpiarPortapapeles();
+    });
+    document.addEventListener('selectstart', e => {
+      if (e.target && e.target.tagName !== 'INPUT') e.preventDefault();
+    });
+
+    function manejarTeclasBloqueadas(e) {
+      const k = (e.key || '').toLowerCase();
+      const esPrintScreen = (e.key === 'PrintScreen' || e.code === 'PrintScreen' || e.keyCode === 44);
+      const esTeclaSistema = (e.key === 'Meta' || k === 'os' || e.metaKey);
+      const esAtajoCopia = (e.ctrlKey || e.metaKey) && ['c', 'x', 'u', 's', 'p', 'a'].includes(k);
+      const esDevTools = (e.key === 'F12' || e.keyCode === 123 || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 's', '3', '4', '5'].includes(k)));
+
+      if (esPrintScreen || esAtajoCopia || esDevTools || (esTeclaSistema && enEvaluacionActiva())) {
+        e.preventDefault();
+        e.stopPropagation();
+        activarEscudo('Se bloqueó un intento de captura de pantalla, copiado o atajo no permitido.');
+      }
+    }
+
+    window.addEventListener('keydown', manejarTeclasBloqueadas, true);
+    window.addEventListener('keyup', manejarTeclasBloqueadas, true);
+
+    window.addEventListener('blur', () => {
+      if (enEvaluacionActiva()) {
+        activarEscudo('Se detectó pérdida de foco o herramienta de recorte/captura externa.');
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && enEvaluacionActiva()) {
+        activarEscudo('Se detectó cambio de pestaña o minimización durante el examen.');
+      }
+    });
+    // ========================================================================
+
+    function mezclarArray(arr) {
+      const copia = [...arr];
       for (let i = copia.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [copia[i], copia[j]] = [copia[j], copia[i]];
@@ -310,61 +506,74 @@
       return copia;
     }
 
-    // Mezcla las preguntas Y las alternativas recalculando los índices correctos
-    function prepararPreguntasAleatorias(listaBase) {
-      let mezcladas = barajar(listaBase);
+    function barajarPreguntasYOpciones() {
+      let mezcladas = mezclarArray(PREGUNTAS);
+      let firma = mezcladas.map(q => q.id).join('-');
+      let intentosBarajado = 0;
 
-      // Si es el 2.° intento, evita repetir la misma secuencia que el 1.°
-      if (ultimoOrdenIds.length > 1 && mezcladas.map(q => q.id).join(",") === ultimoOrdenIds.join(",")) {
-        mezcladas = barajar(listaBase);
+      // Garantiza que en un 2.° intento el orden de las preguntas sea distinto al del intento anterior
+      while (firmaOrdenAnterior && firma === firmaOrdenAnterior && intentosBarajado < 10) {
+        mezcladas = mezclarArray(PREGUNTAS);
+        firma = mezcladas.map(q => q.id).join('-');
+        intentosBarajado++;
       }
-      ultimoOrdenIds = mezcladas.map(q => q.id);
+      firmaOrdenAnterior = firma;
 
-      return mezcladas.map(p => {
-        const opcionesMarcadas = p.opciones.map((textoOp, idxOrig) => ({
-          texto: textoOp,
-          esCorrecta: p.correctas.includes(idxOrig)
+      return mezcladas.map(q => {
+        const opcionesIndexadas = q.opciones.map((texto, idxOrig) => ({
+          texto,
+          esCorrecta: q.correctas.includes(idxOrig)
         }));
-
-        const opcionesBarajadas = barajar(opcionesMarcadas);
+        let opcionesBarajadas = mezclarArray(opcionesIndexadas);
+        if (opcionesBarajadas.map(o => o.texto).join('|') === q.opciones.join('|')) {
+          opcionesBarajadas = mezclarArray(opcionesIndexadas);
+        }
         const nuevasCorrectas = [];
         opcionesBarajadas.forEach((op, nuevoIdx) => {
           if (op.esCorrecta) nuevasCorrectas.push(nuevoIdx);
         });
-
         return {
-          ...p,
-          opciones: opcionesBarajadas.map(op => op.texto),
+          ...q,
+          opciones: opcionesBarajadas.map(o => o.texto),
           correctas: nuevasCorrectas
         };
       });
     }
 
-    function formatearTiempo(seg) {
-      if (seg < 60) return `${seg}s`;
-      const m = Math.floor(seg / 60);
-      const s = seg % 60;
-      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    }
-
-    function obtenerTiempoPregunta(p) {
-      const niv = String(p.nivel || "").toLowerCase();
-      if (niv.includes("básic") || niv.includes("basic") || niv.includes("fácil") || niv.includes("facil")) {
-        return Number(tiemposConfig.basico) || p.tiempo || 10;
-      }
-      if (niv.includes("intermed") || niv.includes("medi")) {
-        return Number(tiemposConfig.intermedio) || p.tiempo || 15;
-      }
-      return Number(tiemposConfig.avanzado) || p.tiempo || 20;
+    function obtenerTiempoPregunta(nivel) {
+      const n = String(nivel || '').toLowerCase();
+      if (n.includes('bás') || n.includes('bas')) return Number(tiemposConfig.basico) || 10;
+      if (n.includes('ava')) return Number(tiemposConfig.avanzado) || 20;
+      return Number(tiemposConfig.intermedio) || 15;
     }
 
     async function checkStatus() {
-      try {
-        const res = await fetch(`${SCRIPT_URL}?action=status&t=${Date.now()}`);
-        const data = await res.json();
-        quizActivo = Boolean(data.activo);
+      const urlLimpia = (SCRIPT_URL || '').trim();
+      const badge = document.getElementById('statusBadge');
+      const txt = document.getElementById('statusText');
+      const btn = document.getElementById('btnIniciar');
 
-        if (data.intentos) maxIntentosConfig = Math.min(2, Math.max(1, Number(data.intentos)));
+      if (!urlLimpia || urlLimpia.includes("PEGA_AQUI")) {
+        badge.className = 'badge offline';
+        txt.textContent = 'Falta pegar URL /exec en atd/index.html';
+        return;
+      }
+      if (urlLimpia.includes("docs.google.com/spreadsheets")) {
+        badge.className = 'badge offline';
+        txt.textContent = 'Error: Pegaste el link de Sheets; debes pegar el /exec de Apps Script';
+        return;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const res = await fetch(`${urlLimpia}?action=status&t=${Date.now()}`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        const data = await res.json();
+
+        quizActivo = Boolean(data.activo);
+        if (data.intentos) maxIntentos = Number(data.intentos);
         if (data.tiempos) {
           tiemposConfig = {
             basico: Number(data.tiempos.basico) || 10,
@@ -372,255 +581,239 @@
             avanzado: Number(data.tiempos.avanzado) || 20
           };
         }
-
-        document.getElementById("infoIntentos").textContent =
-          maxIntentosConfig === 1 ? "1 intento único" : "2 intentos (preguntas y alternativas aleatorias)";
-        document.getElementById("infoTiempos").textContent =
-          `Fácil: ${formatearTiempo(tiemposConfig.basico)} | Media: ${formatearTiempo(tiemposConfig.intermedio)} | Difícil: ${formatearTiempo(tiemposConfig.avanzado)}`;
-
-        const badge = document.getElementById("statusBadge");
-        const txt = document.getElementById("statusText");
-        const btn = document.getElementById("btnIniciar");
+        document.getElementById('lblMaxIntentos').textContent = maxIntentos;
+        document.getElementById('lblTB').textContent = tiemposConfig.basico;
+        document.getElementById('lblTI').textContent = tiemposConfig.intermedio;
+        document.getElementById('lblTA').textContent = tiemposConfig.avanzado;
 
         if (quizActivo) {
-          badge.className = "badge online";
-          txt.textContent = "Conectado";
-          if (!document.getElementById("viewLogin").classList.contains("hidden")) {
+          badge.className = 'badge online';
+          txt.textContent = 'Conectado';
+          if (btn.textContent !== 'Verificando ingreso...') {
             btn.disabled = false;
-            btn.textContent = "Iniciar Evaluación";
+            btn.textContent = 'Iniciar Evaluación';
           }
         } else {
-          badge.className = "badge offline";
-          txt.textContent = "Desconectado";
+          badge.className = 'badge offline';
+          txt.textContent = 'Desconectado (Actívalo en Panel Docente)';
           btn.disabled = true;
-          btn.textContent = "Quiz desactivado por el docente";
-        }
-
-        if (!document.getElementById("viewEnd").classList.contains("hidden") && data.promedioNotaMax) {
-          document.getElementById("avgMaxDisplay").textContent = data.promedioNotaMax;
+          btn.textContent = 'Esperando activación del docente...';
         }
       } catch (e) {
-        document.getElementById("statusText").textContent = "Sin conexión";
+        clearTimeout(timeoutId);
+        badge.className = 'badge offline';
+        txt.textContent = e.name === 'AbortError'
+          ? 'Tiempo agotado: revisa permisos de Apps Script (Cualquier persona)'
+          : 'Sin conexión: verifica que la URL /exec sea pública';
       }
     }
+
     setInterval(checkStatus, 4000);
     checkStatus();
 
-    async function iniciarQuiz(desdePantallaFinal = false) {
-      const dni = document.getElementById("dni").value.trim();
-      const nombre = document.getElementById("nombre").value.trim();
-      const msgEl = document.getElementById("loginMsg");
-      msgEl.textContent = "";
+    async function iniciarQuiz() {
+      const dni = document.getElementById('dni').value.trim();
+      const nombre = document.getElementById('nombre').value.trim();
+      const msgEl = document.getElementById('loginMsg');
+      msgEl.textContent = '';
 
       if (!dni || !nombre) {
-        msgEl.textContent = "Completa tu DNI/Código y tus Nombres completos.";
+        msgEl.textContent = 'Por favor, completa tu Código/DNI y tus Nombres y Apellidos.';
         return;
       }
 
-      if (!Array.isArray(PREGUNTAS) || PREGUNTAS.length === 0) {
-        msgEl.textContent = "Error: No se encontró el banco de preguntas.";
-        return;
-      }
-
-      const btnLogin = document.getElementById("btnIniciar");
-      const btnRetry = document.getElementById("btnSegundoIntento");
-      if (desdePantallaFinal) {
-        btnRetry.disabled = true;
-        btnRetry.textContent = "Preparando 2.° intento...";
-      } else {
-        btnLogin.disabled = true;
-        btnLogin.textContent = "Ingresando...";
-      }
+      const btn = document.getElementById('btnIniciar');
+      btn.disabled = true;
+      btn.textContent = 'Verificando ingreso...';
 
       try {
-        const url = `${SCRIPT_URL}?action=start&dni=${encodeURIComponent(dni)}&nombre=${encodeURIComponent(nombre)}&t=${Date.now()}`;
+        const url = `${SCRIPT_URL.trim()}?action=start&dni=${encodeURIComponent(dni)}&nombre=${encodeURIComponent(nombre)}&t=${Date.now()}`;
         const resp = await fetch(url).then(r => r.json());
 
         if (!resp.ok) {
-          if (desdePantallaFinal) {
-            btnRetry.classList.add("hidden");
-            document.getElementById("endFinalNotice").textContent = resp.msg;
-          } else {
-            msgEl.textContent = resp.msg;
-            btnLogin.disabled = false;
-            btnLogin.textContent = "Iniciar Evaluación";
-          }
+          msgEl.textContent = resp.msg || 'No se pudo iniciar la evaluación.';
+          btn.disabled = false;
+          btn.textContent = 'Iniciar Evaluación';
           return;
         }
 
         intentoActual = Number(resp.intento) || 1;
-        if (resp.maxIntentos) maxIntentosConfig = Math.min(2, Number(resp.maxIntentos));
+        if (resp.maxIntentos) maxIntentos = Number(resp.maxIntentos);
         if (resp.tiempos) tiemposConfig = resp.tiempos;
 
-        // Genera nuevo orden aleatorio de preguntas y alternativas para este intento
-        preguntasExamen = prepararPreguntasAleatorias(PREGUNTAS);
+        preguntasExamen = barajarPreguntasYOpciones();
         idx = 0;
         aciertos = 0;
         tiempoTotal = 0;
 
-        document.getElementById("viewLogin").classList.add("hidden");
-        document.getElementById("viewEnd").classList.add("hidden");
-        document.getElementById("viewQuiz").classList.remove("hidden");
+        const wm = document.getElementById('watermarkLayer');
+        wm.textContent = `${dni} • ${nombre.toUpperCase()}\n${dni} • ${nombre.toUpperCase()}`;
+        wm.classList.remove('hidden');
+
+        document.getElementById('viewLogin').classList.add('hidden');
+        document.getElementById('viewEnd').classList.add('hidden');
+        document.getElementById('viewQuiz').classList.remove('hidden');
         mostrarPregunta();
       } catch (e) {
-        msgEl.textContent = "Error de red al iniciar. Intenta nuevamente.";
-        btnLogin.disabled = false;
-        btnLogin.textContent = "Iniciar Evaluación";
-        btnRetry.disabled = false;
-        btnRetry.textContent = "Iniciar 2.° Intento (Preguntas y alternativas mezcladas) →";
+        msgEl.textContent = 'Error de conexión al iniciar. Intenta nuevamente.';
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Evaluación';
       }
     }
 
+    function iniciarSegundoIntento() {
+      document.getElementById('btnSegundoIntento').classList.add('hidden');
+      iniciarQuiz();
+    }
+
     function mostrarPregunta() {
-      bloqueado = false;
       const p = preguntasExamen[idx];
       seleccion.clear();
+      respondida = false;
 
-      const btnConf = document.getElementById("btnConfirmar");
-      btnConf.disabled = false;
-      btnConf.textContent = idx === preguntasExamen.length - 1 ? "Finalizar Evaluación" : "Confirmar y Siguiente";
+      document.getElementById('qFeedback').classList.add('hidden');
+      document.getElementById('btnConfirmar').classList.remove('hidden');
+      const btnSig = document.getElementById('btnSiguiente');
+      btnSig.classList.add('hidden');
+      btnSig.disabled = false;
+      btnSig.textContent = (idx + 1 < preguntasExamen.length) ? 'Siguiente pregunta →' : 'Finalizar y ver mi nota';
 
-      document.getElementById("qMeta").textContent =
-        `Intento ${intentoActual} • Pregunta ${idx + 1}/${preguntasExamen.length} • ${p.nivel} (${p.correctas.length} resp.)`;
-      document.getElementById("qText").textContent = `${idx + 1}. ${p.texto}`;
+      document.getElementById('qMeta').textContent = `Intento ${intentoActual} • Pregunta ${idx + 1}/${preguntasExamen.length} • Nivel ${p.nivel}`;
+      document.getElementById('qText').textContent = p.texto;
 
-      const cont = document.getElementById("qOptions");
-      cont.innerHTML = "";
+      const cont = document.getElementById('qOptions');
+      cont.innerHTML = '';
       p.opciones.forEach((op, i) => {
-        const div = document.createElement("div");
-        div.className = "opt";
-        div.dataset.index = String(i);
-
-        const span = document.createElement("span");
-        span.className = "no-pointer-text";
-        span.textContent = `${String.fromCharCode(65 + i)}) ${op}`;
-        div.appendChild(span);
-
+        const div = document.createElement('div');
+        div.className = 'opt';
+        div.id = `opt_${i}`;
+        div.innerHTML = `<span>${String.fromCharCode(65 + i)}) ${op}</span><span class="opt-tag"></span>`;
         div.onclick = () => {
-          if (bloqueado) return;
-          if (seleccion.has(i)) {
-            seleccion.delete(i);
-            div.classList.remove("selected");
-          } else {
+          if (respondida) return;
+          if (p.correctas.length === 1) {
+            seleccion.clear();
+            cont.querySelectorAll('.opt').forEach(el => el.classList.remove('selected'));
             seleccion.add(i);
-            div.classList.add("selected");
+            div.classList.add('selected');
+          } else {
+            if (seleccion.has(i)) {
+              seleccion.delete(i);
+              div.classList.remove('selected');
+            } else {
+              seleccion.add(i);
+              div.classList.add('selected');
+            }
           }
         };
         cont.appendChild(div);
       });
 
-      tiempoPreguntaActual = obtenerTiempoPregunta(p);
-      tiempoRestante = tiempoPreguntaActual;
-      document.getElementById("qTimer").textContent = formatearTiempo(tiempoRestante);
+      const duracion = obtenerTiempoPregunta(p.nivel);
+      tiempoRestante = duracion;
+      document.getElementById('qTimer').textContent = tiempoRestante;
 
       clearInterval(timerInt);
       timerInt = setInterval(() => {
         tiempoRestante--;
-        document.getElementById("qTimer").textContent = formatearTiempo(Math.max(0, tiempoRestante));
-        if (tiempoRestante <= 0) confirmarYAvanzar();
+        document.getElementById('qTimer').textContent = Math.max(0, tiempoRestante);
+        if (tiempoRestante <= 0) {
+          verificarRespuesta(true);
+        }
       }, 1000);
     }
 
-    async function confirmarYAvanzar() {
-      if (bloqueado) return;
-      bloqueado = true;
+    function verificarRespuesta(porTiempo = false) {
+      if (respondida) return;
+      respondida = true;
       clearInterval(timerInt);
 
-      const btnConf = document.getElementById("btnConfirmar");
-      btnConf.disabled = true;
-
       const p = preguntasExamen[idx];
-      tiempoTotal += (tiempoPreguntaActual - Math.max(0, tiempoRestante));
+      const duracion = obtenerTiempoPregunta(p.nivel);
+      tiempoTotal += (duracion - Math.max(0, tiempoRestante));
 
-      const selArr = Array.from(seleccion).sort((a, b) => a - b).join(",");
-      const corArr = [...p.correctas].sort((a, b) => a - b).join(",");
-      if (selArr === corArr) aciertos++;
-
-      // Retroalimentación visual inmediata (verde/rojo) sobre las opciones mezcladas
-      const nodosOpt = document.querySelectorAll("#qOptions .opt");
-      nodosOpt.forEach(div => {
-        const i = Number(div.dataset.index);
-        if (p.correctas.includes(i)) {
-          div.classList.add("correct-fb");
-        } else if (seleccion.has(i)) {
-          div.classList.add("wrong-fb");
-        }
-      });
+      const correctSet = new Set(p.correctas);
+      const selArr = Array.from(seleccion).sort((a, b) => a - b).join(',');
+      const corArr = [...p.correctas].sort((a, b) => a - b).join(',');
+      const esCorrecta = (selArr === corArr);
+      if (esCorrecta) aciertos++;
 
       const totalPreguntas = preguntasExamen.length;
       const notaParcial = Number(((aciertos / totalPreguntas) * 20).toFixed(2));
-      const desaciertosTotales = totalPreguntas - aciertos;
-      const dni = document.getElementById("dni").value.trim();
+      const desaciertosActuales = totalPreguntas - aciertos;
+      const dni = document.getElementById('dni').value.trim();
 
-      // Reporte en vivo para actualizar el TOP 15 del Panel Docente
-      const progUrl = `${SCRIPT_URL}?action=progress&dni=${encodeURIComponent(dni)}&intento=${intentoActual}&nota=${notaParcial}&desaciertos=${desaciertosTotales}&tiempo=${tiempoTotal}&t=${Date.now()}`;
+      const progUrl = `${SCRIPT_URL.trim()}?action=progress&dni=${encodeURIComponent(dni)}&intento=${intentoActual}&nota=${notaParcial}&aciertos=${aciertos}&desaciertos=${desaciertosActuales}&tiempo=${tiempoTotal}&t=${Date.now()}`;
       fetch(progUrl, { keepalive: true }).catch(() => {});
 
-      await new Promise(r => setTimeout(r, 1100));
+      p.opciones.forEach((_, i) => {
+        const el = document.getElementById(`opt_${i}`);
+        el.classList.remove('selected');
+        el.style.cursor = 'default';
+        const tag = el.querySelector('.opt-tag');
 
+        if (correctSet.has(i)) {
+          el.classList.add('correct-box');
+          tag.textContent = seleccion.has(i) ? '✓ Correcta' : '✓ Era correcta';
+        } else if (seleccion.has(i)) {
+          el.classList.add('wrong-box');
+          tag.textContent = '✗ Incorrecta';
+        }
+      });
+
+      const letrasCorrectas = [...p.correctas]
+        .sort((a, b) => a - b)
+        .map(i => `${String.fromCharCode(65 + i)}) ${p.opciones[i]}`)
+        .join(' | ');
+
+      const fb = document.getElementById('qFeedback');
+      fb.classList.remove('hidden', 'fb-ok', 'fb-err');
+      if (esCorrecta) {
+        fb.classList.add('fb-ok');
+        fb.textContent = '¡Respuesta correcta!';
+      } else {
+        fb.classList.add('fb-err');
+        fb.innerHTML = `${porTiempo ? '⏱ Se agotó el tiempo.' : '✗ Respuesta incorrecta.'}<br>Alternativa(s) correcta(s): <strong>${letrasCorrectas}</strong>`;
+      }
+
+      document.getElementById('btnConfirmar').classList.add('hidden');
+      document.getElementById('btnSiguiente').classList.remove('hidden');
+    }
+
+    async function avanzarPregunta() {
       idx++;
-      if (idx < totalPreguntas) {
+      if (idx < preguntasExamen.length) {
         mostrarPregunta();
       } else {
+        const btnSig = document.getElementById('btnSiguiente');
+        btnSig.disabled = true;
+        btnSig.textContent = 'Guardando calificación...';
+
+        const totalPreguntas = preguntasExamen.length;
+        const notaNum = Number(((aciertos / totalPreguntas) * 20).toFixed(2));
+        const notaFormateada = notaNum.toFixed(2);
+        const desaciertosFinales = totalPreguntas - aciertos;
+        const dni = document.getElementById('dni').value.trim();
+
         try {
-          const finUrl = `${SCRIPT_URL}?action=finish&dni=${encodeURIComponent(dni)}&intento=${intentoActual}&nota=${notaParcial}&desaciertos=${desaciertosTotales}&tiempo=${tiempoTotal}&t=${Date.now()}`;
-          await fetch(finUrl);
+          const url = `${SCRIPT_URL.trim()}?action=finish&dni=${encodeURIComponent(dni)}&intento=${intentoActual}&nota=${notaNum}&aciertos=${aciertos}&desaciertos=${desaciertosFinales}&tiempo=${tiempoTotal}&t=${Date.now()}`;
+          await fetch(url);
         } catch (e) {}
 
-        document.getElementById("viewQuiz").classList.add("hidden");
-        document.getElementById("viewEnd").classList.remove("hidden");
-        document.getElementById("endStudentMsg").textContent =
-          `Intento ${intentoActual} de ${maxIntentosConfig} registrado correctamente.`;
-        document.getElementById("endNota").textContent = notaParcial.toFixed(2);
-        document.getElementById("endAciertos").textContent = `${aciertos}/${totalPreguntas}`;
-        document.getElementById("endDesaciertos").textContent = desaciertosTotales;
+        document.getElementById('watermarkLayer').classList.add('hidden');
+        document.getElementById('viewQuiz').classList.add('hidden');
+        document.getElementById('viewEnd').classList.remove('hidden');
+        document.getElementById('endStudentMsg').textContent = `Intento ${intentoActual} registrado correctamente.`;
+        document.getElementById('finalNotaDecimal').textContent = notaFormateada;
+        document.getElementById('finalAciertosFrac').textContent = `${aciertos}/${totalPreguntas}`;
 
-        const btnRetry = document.getElementById("btnSegundoIntento");
-        const notice = document.getElementById("endFinalNotice");
-        if (intentoActual < maxIntentosConfig && quizActivo) {
-          btnRetry.classList.remove("hidden");
-          btnRetry.disabled = false;
-          btnRetry.textContent = "Iniciar 2.° Intento (Preguntas y alternativas mezcladas) →";
-          notice.textContent = "Si deseas mejorar tu calificación, puedes iniciar ahora mismo tu segundo intento con preguntas y alternativas reordenadas.";
+        const btn2 = document.getElementById('btnSegundoIntento');
+        if (intentoActual < maxIntentos && quizActivo) {
+          btn2.classList.remove('hidden');
         } else {
-          btnRetry.classList.add("hidden");
-          notice.textContent = "Has completado tus intentos disponibles para esta evaluación.";
+          btn2.classList.add('hidden');
         }
-
-        checkStatus();
       }
     }
-
-    // Protección contra cambio de pestaña y atajos de copia/captura durante el examen
-    function activarEscudo() {
-      if (!document.getElementById("viewQuiz").classList.contains("hidden")) {
-        document.getElementById("privacyShield").style.display = "flex";
-      }
-    }
-    function desactivarEscudo() {
-      document.getElementById("privacyShield").style.display = "none";
-    }
-
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) activarEscudo();
-      else desactivarEscudo();
-    });
-    window.addEventListener("blur", activarEscudo);
-    window.addEventListener("focus", desactivarEscudo);
-
-    document.addEventListener("keydown", e => {
-      const quizVisible = !document.getElementById("viewQuiz").classList.contains("hidden");
-      if (!quizVisible) return;
-      if (
-        e.key === "PrintScreen" ||
-        e.key === "F12" ||
-        (e.ctrlKey && ["c", "x", "u", "s", "p", "a"].includes(e.key.toLowerCase()))
-      ) {
-        e.preventDefault();
-        activarEscudo();
-        setTimeout(desactivarEscudo, 1500);
-      }
-    });
   </script>
 </body>
 </html>
