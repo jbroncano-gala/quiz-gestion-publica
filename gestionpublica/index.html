@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quiz – Sistemas de Información para la Gestión Pública</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-user-select: none !important;
+      -moz-user-select: none !important;
+      -ms-user-select: none !important;
+      user-select: none !important;
+      -webkit-touch-callout: none !important;
+    }
+    input {
+      -webkit-user-select: text !important;
+      -moz-user-select: text !important;
+      user-select: text !important;
+    }
+    @media print {
+      html, body { display: none !important; visibility: hidden !important; }
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f1f5f9; margin: 0; padding: 16px; color: #1e293b; overflow-x: hidden; }
+    .card { position: relative; max-width: 720px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); transition: filter 0.08s ease; }
+    .card.blur-lock { filter: blur(24px) brightness(0.05) !important; pointer-events: none !important; }
+    .watermark-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 50;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: rgba(15, 23, 42, 0.055);
+      transform: rotate(-24deg); text-align: center; white-space: pre-wrap;
+    }
+    .status-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 10px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .online { background: #dcfce7; color: #166534; } .online .dot { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    .offline { background: #fee2e2; color: #991b1b; } .offline .dot { background: #ef4444; }
+    input { width: 100%; padding: 12px; margin: 6px 0 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+    button { width: 100%; padding: 14px; border: none; border-radius: 10px; background: #1d4ed8; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.15s; }
+    button:hover:not(:disabled) { background: #1e40af; }
+    button:disabled { background: #94a3b8; cursor: not-allowed; }
+    .btn-next { background: #0f172a; }
+    .btn-next:hover:not(:disabled) { background: #1e293b; }
+    .btn-secondary { background: #0f766e; margin-top: 14px; }
+    .btn-secondary:hover:not(:disabled) { background: #115e59; }
+    .info-box { background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; border-radius: 8px; font-size: 14px; margin-bottom: 16px; line-height: 1.5; }
+    #qText, .opt span { pointer-events: none !important; }
+    .opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin: 9px 0; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: 0.15s; font-size: 15px; line-height: 1.4; font-weight: 500; }
+    .opt:hover { border-color: #93c5fd; background: #f8fafc; }
+    .opt.selected { border-color: #2563eb; background: #eff6ff; font-weight: 600; }
+    .opt.correct-box { border-color: #16a34a !important; background: #dcfce7 !important; color: #14532d; font-weight: 700; }
+    .opt.wrong-box { border-color: #dc2626 !important; background: #fee2e2 !important; color: #7f1d1d; font-weight: 700; }
+    .opt-tag { font-size: 12px; font-weight: 800; white-space: nowrap; }
+    .feedback-banner { padding: 12px 16px; border-radius: 10px; margin-top: 14px; font-size: 14px; font-weight: 600; line-height: 1.45; }
+    .fb-ok { background: #dcfce7; border: 1px solid #86efac; color: #166534; }
+    .fb-err { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+    .timer { font-size: 20px; font-weight: 800; color: #dc2626; background: #fef2f2; padding: 4px 12px; border-radius: 8px; border: 1px solid #fecaca; }
+    .hidden { display: none !important; }
+    .metric-box { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 24px; text-align: center; margin-top: 16px; }
+    .shield-warn { position: fixed; inset: 0; background: #000000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 99999; }
+  </style>
+</head>
+<body oncontextmenu="return false;" ondragstart="return false;" onselectstart="return false;">
+  <div id="watermarkLayer" class="watermark-layer hidden"></div>
+
+  <div id="shieldOverlay" class="shield-warn hidden">
+    <h2 style="color:#f87171; margin-bottom:8px;">🚫 Acción Bloqueada – Evaluación Protegida</h2>
+    <p id="shieldReason" style="max-width:480px; color:#e2e8f0; line-height:1.5;">
+      No está permitido realizar capturas de pantalla, copiar contenido, abrir herramientas de desarrollo ni abandonar la ventana del examen.
+    </p>
+    <button onclick="desactivarEscudo()" style="max-width:260px; margin-top:18px; background:#dc2626;">Regresar al Examen</button>
+  </div>
+
+  <div id="mainCard" class="card">
+    <div class="status-bar">
+      <strong>UNASAM – Sistemas de Información para la Gestión Pública</strong>
+      <span id="statusBadge" class="badge offline"><span class="dot"></span><span id="statusText">Conectando...</span></span>
+    </div>
+
+    <!-- PANTALLA DE INGRESO -->
+    <div id="viewLogin">
+      <h2 style="margin-top:0;">Evaluación: Sistemas de Información para la Gestión Pública</h2>
+      <div class="info-box">
+        <strong>Indicaciones importantes:</strong><br>
+        • Ingresa tu <strong>Código de estudiante o DNI</strong> y tus <strong>Nombres y Apellidos completos</strong>.<br>
+        • Dispones de hasta <strong><span id="lblMaxIntentos">2</span> intento(s)</strong> según lo configurado por el docente.<br>
+        • Tiempos por nivel: <strong>Básico: <span id="lblTB">10</span> s</strong> | <strong>Intermedio: <span id="lblTI">15</span> s</strong> | <strong>Avanzado: <span id="lblTA">20</span> s</strong>.<br>
+        • En cada intento se baraja el orden de las preguntas y sus alternativas. Está bloqueado copiar o capturar pantalla.
+      </div>
+      <label for="dni"><strong>Código de estudiante o DNI</strong></label>
+      <input type="text" id="dni" placeholder="Ej. 20191234 o 45678912" autocomplete="off" />
+      <label for="nombre"><strong>Nombres y Apellidos completos</strong></label>
+      <input type="text" id="nombre" placeholder="Ej. Juan Carlos Pérez López" autocomplete="off" />
+      <button id="btnIniciar" onclick="iniciarQuiz()" disabled>Esperando activación del docente...</button>
+      <p id="loginMsg" style="color:#dc2626; font-weight:600; margin-top:10px;"></p>
+    </div>
+
+    <!-- PANTALLA DE EVALUACIÓN -->
+    <div id="viewQuiz" class="hidden">
+      <div class="status-bar">
+        <span id="qMeta" style="font-weight:700; color:#334155; font-size:14px;"></span>
+        <span class="timer">⏱ <span id="qTimer">0</span>s</span>
+      </div>
+      <h3 id="qText" style="line-height:1.45; margin-bottom:14px;"></h3>
+      <div id="qOptions"></div>
+      <div id="qFeedback" class="feedback-banner hidden"></div>
+      <button id="btnConfirmar" onclick="verificarRespuesta(false)" style="margin-top:16px;">Confirmar respuesta</button>
+      <button id="btnSiguiente" onclick="avanzarPregunta()" class="btn-next hidden" style="margin-top:16px;">Siguiente pregunta →</button>
+    </div>
+
+    <!-- PANTALLA FINAL -->
+    <div id="viewEnd" class="hidden">
+      <h2 style="text-align:center; margin-top:0; margin-bottom:6px; color:#166534;">¡Evaluación Finalizada!</h2>
+      <p id="endStudentMsg" style="text-align:center; color:#475569; margin-top:0;"></p>
+      <div class="metric-box">
+        <div style="font-size:15px; color:#64748b; font-weight:600;">Nota Obtenida</div>
+        <div id="finalNotaDecimal" style="font-size:48px; font-weight:800; color:#1d4ed8; margin:6px 0;">0.00</div>
+        <div id="finalAciertosFrac" style="font-size:22px; font-weight:700; color:#0f172a;">0/20</div>
+      </div>
+      <button id="btnSegundoIntento" class="btn-secondary hidden" onclick="iniciarSegundoIntento()">Realizar 2.° Intento Ahora</button>
+    </div>
+  </div>
+
+  <script>
+    // URL DE IMPLEMENTACIÓN (/exec) DE GOOGLE APPS SCRIPT – SISTEMAS DE INFORMACIÓN PARA LA GESTIÓN PÚBLICA
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxRMlwSK0xV9R7TFmiSOkFvlcCLvDihf7gyUcvh4LySRin7x5Ogj0JYJ4vg7XCDM5gI/exec";
+
+    // BANCO DE 20 PREGUNTAS AUTOCONTENIDO – SISTEMAS DE INFORMACIÓN PARA LA GESTIÓN PÚBLICA
+    const PREGUNTAS = [
+      // ================= NIVEL BÁSICO (Preguntas 1 a 6) =================
+      {
+        id: 1,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿Cuáles son los tres componentes o partes que regulan el funcionamiento de la Cadena de Abastecimiento Público según el Reglamento del Decreto Legislativo N.° 1439 (D.S. N.° 217-2019-EF)? (Marque las alternativas correctas)",
+        opciones: [
+          "Programación",
+          "Adquisiciones",
+          "Administración de bienes",
+          "Endeudamiento externo",
+          "Recaudación tributaria"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 2,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿Qué órgano del Ministerio de Economía y Finanzas actúa como ente rector del Sistema Nacional de Abastecimiento (SNA) y aprueba el diseño y las actualizaciones del SIGA? (Marque la respuesta correcta)",
+        opciones: [
+          "Dirección General de Abastecimiento (DGA)",
+          "Superintendencia Nacional de Bienes Estatales (SBN)",
+          "Centro Nacional de Planeamiento Estratégico (CEPLAN)",
+          "Superintendencia Nacional de Aduanas y de Administración Tributaria (SUNAT)",
+          "Secretaría de Gestión Pública (SGP)"
+        ],
+        correctas: [0]
+      },
+      {
+        id: 3,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "¿Mediante qué norma aprobó la SUNAT la versión 4.6 de la Planilla Mensual de Pagos (PLAME - Formulario Virtual N.° 0601), que incorpora la actualización de la UIT 2026 a S/ 5,500? (Marque la respuesta correcta)",
+        opciones: [
+          "Resolución de Superintendencia N.° 000016-2026/SUNAT",
+          "Decreto Supremo N.° 217-2019-EF",
+          "Decreto Legislativo N.° 1412",
+          "Decreto Supremo N.° 098-2025-PCM",
+          "Directiva N.° 009-2023-CG/SESNC"
+        ],
+        correctas: [0]
+      },
+      {
+        id: 4,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "Desde la perspectiva del CEPLAN y el SINAPLAN para evaluar los sistemas de información y la gestión pública, ¿cuáles son las tres dimensiones clave del desempeño? (Marque las alternativas correctas)",
+        opciones: [
+          "Eficiencia",
+          "Oportunidad",
+          "Calidad",
+          "Rentabilidad bursátil",
+          "Autonomía arancelaria"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 5,
+        nivel: "Básico",
+        bloom: "Recordar",
+        texto: "En el marco de la progresividad del Presupuesto por Resultados (PpR), ¿qué características definen a un indicador SMART? (Marque las alternativas correctas)",
+        opciones: [
+          "Simple y específico",
+          "Medible y apropiado",
+          "Realista y temporal",
+          "Subjetivo e indeterminado",
+          "Confidencial y sin línea base"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 6,
+        nivel: "Básico",
+        bloom: "Comprender",
+        texto: "Respecto a la diferencia entre un informe técnico y un informe administrativo en el sector público, ¿qué afirmaciones son correctas? (Marque las alternativas correctas)",
+        opciones: [
+          "El informe técnico emite una opinión especializada de la unidad competente sustentada con normas y análisis",
+          "El informe administrativo comunica hechos, gestiones o resultados para que la autoridad decida o dé trámite a un asunto",
+          "El informe técnico prescinde de conclusiones y recomendaciones",
+          "El informe administrativo solo puede ser emitido por el Órgano de Control Institucional",
+          "Ninguno de los dos requiere basarse en hechos verificables"
+        ],
+        correctas: [0, 1]
+      },
+
+      // ================= NIVEL INTERMEDIO (Preguntas 7 a 16) =================
+      {
+        id: 7,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "Según los artículos 9, 10 y 13 del Reglamento del SNA (D.S. N.° 217-2019-EF), ¿qué criterios y características rigen la Programación Multianual de Bienes, Servicios y Obras? (Marque las alternativas correctas)",
+        opciones: [
+          "Se rige por los criterios de flexibilidad, equilibrio y razonabilidad",
+          "Se proyecta por un periodo mínimo de tres (3) años",
+          "Su producto final es el Cuadro Multianual de Necesidades (CMN), base para elaborar el PAC",
+          "Se proyecta únicamente por un trimestre fiscal sin vinculación presupuestal",
+          "Permite exceder el presupuesto institucional sin sustento técnico"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 8,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "En la Administración de Bienes Muebles del Reglamento del SNA (artículos 18 y 19), ¿qué enunciados describen correctamente las fases del Almacenamiento y del Proceso de Distribución? (Marque las alternativas correctas)",
+        opciones: [
+          "El almacenamiento comprende Recepción, Verificación, Internamiento, Registro y Custodia",
+          "El proceso de distribución comprende Solicitud, Acondicionamiento, Despacho y Entrega",
+          "El almacenamiento se limita a la baja patrimonial, donación y remate directo",
+          "La distribución comprende la formulación del PIA, licitación y liquidación tributaria",
+          "Ambos procesos operan sin registro en el sistema de control de stock"
+        ],
+        correctas: [0, 1]
+      },
+      {
+        id: 9,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "En la disposición final de bienes muebles e inmuebles (artículos 22 y 26 del D.S. N.° 217-2019-EF), ¿qué diferencia a los actos de administración de los actos de disposición? (Marque las alternativas correctas)",
+        opciones: [
+          "Los actos de administración (como la afectación en uso o el arrendamiento) no implican traslado de la propiedad del bien",
+          "Los actos de disposición (como la donación, transferencia o permuta) sí implican traslado de propiedad y, en bienes muebles, requieren dar de baja previamente al bien",
+          "Los actos de administración transfieren definitivamente la propiedad a terceros privados",
+          "Los actos de disposición prohíben dar de baja al bien antes de su transferencia",
+          "Ambos actos están exentos de inscripción registral cuando recaen sobre bienes inmuebles"
+        ],
+        correctas: [0, 1]
+      },
+      {
+        id: 10,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Cuáles de los siguientes objetivos corresponden a la finalidad de la Planilla Electrónica (T-Registro y PLAME)? (Marque las alternativas correctas)",
+        opciones: [
+          "Digitalización para reducir los registros físicos",
+          "Protección laboral y fiscalización del cumplimiento de obligaciones laborales",
+          "Simplificación de las declaraciones y trámites del empleador",
+          "Reemplazar el Catálogo Único de Bienes y Servicios de la DGA",
+          "Eliminar la retención de impuestos de cuarta y quinta categoría"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 11,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "Según la normativa de la Planilla Electrónica (D.S. N.° 018-2007-TR, R.S. N.° 183-2011/SUNAT y R.S. N.° 000016-2026/SUNAT), ¿quiénes se encuentran entre los sujetos comprendidos obligados a declarar? (Marque las alternativas correctas)",
+        opciones: [
+          "Empleadores con trabajadores dependientes y entidades con personal en modalidad formativa (practicantes)",
+          "Contratantes de servicios que pagan rentas de cuarta categoría y retenedores de impuestos de cuarta y quinta categoría",
+          "Empresas que reciben personal de terceros puesto a disposición por otra empresa",
+          "Personas naturales sin negocio que únicamente realizan compras de consumo familiar",
+          "Únicamente las empresas exportadoras con más de 500 trabajadores"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 12,
+        nivel: "Intermedio",
+        bloom: "Aplicar",
+        texto: "¿Qué emparejamientos entre dimensión de desempeño del sistema de información y fórmula de indicador son correctos? (Marque las alternativas correctas)",
+        opciones: [
+          "Eficiencia – Costo por transacción: Costo total / N.° de transacciones",
+          "Oportunidad – Cumplimiento de plazo: (Casos dentro del plazo / Casos totales) × 100",
+          "Calidad – Exactitud: (Registros correctos / Registros revisados) × 100",
+          "Eficiencia – Duplicidad: (Registros duplicados / Registros totales) × 100",
+          "Calidad – Tiempo de indisponibilidad: Horas fuera de servicio"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 13,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "Respecto al seguimiento del desempeño y al enfoque del MEF (Manual de Indicadores y Guía de PpR), ¿qué afirmaciones son correctas? (Marque las alternativas correctas)",
+        opciones: [
+          "El proceso del seguimiento del desempeño comprende cinco etapas: Definición, Construcción, Revisión, Medición y Uso",
+          "El MEF evalúa el desempeño presupuestal y operativo mediante cuatro dimensiones: Eficacia, Eficiencia, Calidad y Economía",
+          "La Ficha Técnica del Indicador omite el sentido esperado, la fuente de datos y la línea base",
+          "Un sistema de información que funciona técnicamente garantiza por sí solo un alto desempeño en gestión pública",
+          "El seguimiento del desempeño se limita a recolectar datos sin vincularlos al proceso presupuestario"
+        ],
+        correctas: [0, 1]
+      },
+      {
+        id: 14,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "¿Qué normas respaldan la motivación de actos administrativos, la firma digital y el uso de documentos electrónicos en los informes del Estado? (Marque las alternativas correctas)",
+        opciones: [
+          "TUO de la Ley N.° 27444 (D.S. 004-2019-JUS): permite motivar actos administrativos apoyándose en informes que la autoridad hace suyos",
+          "Ley N.° 27269: otorga a la firma digital validez legal equivalente a la firma manuscrita",
+          "D. Leg. 1412, D.S. 029-2021-PCM y D.S. 098-2025-PCM: regulan documentos y expedientes electrónicos, identidad digital, notificaciones y trámites electrónicos",
+          "Ley N.° 29733: obliga a publicar sin restricciones los datos personales sensibles en todo informe",
+          "D.S. 123-2018-PCM: prohíbe emitir opiniones técnicas a la Secretaría de Gestión Pública"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 15,
+        nivel: "Intermedio",
+        bloom: "Comprender",
+        texto: "En la estructura estándar de un informe técnico o administrativo del sector público, ¿qué reglas y buenas prácticas deben cumplirse? (Marque las alternativas correctas)",
+        opciones: [
+          "El objeto plantea la consulta o necesidad en una o dos oraciones, evitando mezclar varios temas",
+          "El análisis contrasta los hechos verificables con la norma vigente paso a paso, y las recomendaciones incluyen responsable y plazo",
+          "En los antecedentes se debe copiar íntegramente todo el expediente sin orden cronológico",
+          "Es recomendable colocar un asunto genérico como 'Informe' para dar flexibilidad al destinatario",
+          "Los anexos pueden adjuntarse sin numerarlos ni mencionarlos en el texto"
+        ],
+        correctas: [0, 1]
+      },
+      {
+        id: 16,
+        nivel: "Intermedio",
+        bloom: "Aplicar",
+        texto: "De acuerdo con los principios de redacción administrativa y la norma de lenguaje claro (ISO 24495-1), ¿qué prácticas mejoran la calidad de un informe público? (Marque las alternativas correctas)",
+        opciones: [
+          "Usar voz directa, una idea por oración y palabras comunes (claridad y concisión)",
+          "Sustentar cada afirmación con cifras, fechas y normas verificables (precisión y objetividad)",
+          "Asegurar que las conclusiones se deriven lógicamente del análisis (coherencia)",
+          "Emplear rodeos extensos como 'Se procede a poner en conocimiento de su despacho...'",
+          "Reemplazar porcentajes verificados por expresiones vagas como 'el presupuesto está muy bajo'"
+        ],
+        correctas: [0, 1, 2]
+      },
+
+      // ================= NIVEL AVANZADO (Preguntas 17 a 20) =================
+      {
+        id: 17,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "Una municipalidad planea desarrollar un aplicativo logístico paralelo al SIGA y, además, desea compartir un local de atención ciudadana con otras dos entidades públicas. Según el D.S. N.° 217-2019-EF, ¿qué reglas son obligatorias? (Marque las alternativas correctas)",
+        opciones: [
+          "El SIGA es el único sistema oficial y obligatorio que integra la información del SNA e interactúa con el SIAF-RP, OSCE y PERÚ COMPRAS",
+          "Las entidades solo pueden destinar fondos públicos al mantenimiento de sus aplicativos existentes; cualquier desarrollo o mejora requiere opinión previa de la DGA",
+          "Para compartir un espacio de atención ciudadana, primero debe verificarse que los trámites no puedan prestarse por el MAC o Ventanillas Únicas (evalúa la PCM), obtener opinión de la DGA y firmar un convenio",
+          "La entidad puede desarrollar software logístico propio sin opinión de la DGA mientras cuente con recursos propios",
+          "Los terrenos obtenidos bajo el Sistema Nacional de Bienes Estatales pasan al SNA antes de iniciar la construcción de la obra"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 18,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "Una municipalidad cuenta con un sistema de licencias que funciona, pero registrar cada solicitud demora 30 minutos, los datos se actualizan cada semana, existen registros duplicados y los funcionarios deben consultar otros sistemas. ¿Qué diagnóstico técnico corresponde? (Marque las alternativas correctas)",
+        opciones: [
+          "Un sistema puede estar operativo y, sin embargo, presentar bajo desempeño porque no produce información útil para generar valor público",
+          "La demora de 30 minutos por solicitud afecta la eficiencia (tiempo de procesamiento) y la actualización semanal refleja baja oportunidad",
+          "Los registros duplicados evidencian deficiencias en la dimensión de calidad de los datos",
+          "El sistema tiene buen desempeño porque no registra horas de indisponibilidad técnica",
+          "Basta medir el indicador de economía del MEF sin evaluar eficiencia, oportunidad ni calidad"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 19,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "Al emitir, notificar y difundir un informe que advierte irregularidades en padrones sociales y obras paralizadas, ¿qué exigencias del marco normativo vigente debe cumplir la entidad? (Marque las alternativas correctas)",
+        opciones: [
+          "La información de gestión es pública (TUO Ley N.° 27806 y D.S. 007-2024-JUS), pero se deben proteger los datos personales innecesarios (Ley N.° 29733 y D.S. 016-2024-JUS)",
+          "Si corresponde a control gubernamental, la Ley N.° 27785 y la Directiva N.° 009-2023-CG/SESNC obligan a implementar las recomendaciones y publicar su estado",
+          "Conforme al D.S. 098-2025-PCM, el uso de metadatos estandarizados, gestión documental con número único y firma digital facilita la validez legal y la interoperabilidad entre entidades",
+          "La protección de datos personales prohíbe publicar cualquier informe de evaluación o de control en los portales de transparencia",
+          "La ausencia de metadatos estandarizados no afecta el intercambio electrónico de documentos entre entidades"
+        ],
+        correctas: [0, 1, 2]
+      },
+      {
+        id: 20,
+        nivel: "Avanzado",
+        bloom: "Analizar",
+        texto: "La Gerencia de Infraestructura detecta que una obra lleva 60 días paralizada, que INFOBRAS no está actualizado y que el SIAF muestra un avance financiero distinto al físico. Antes de firmar y elevar el informe al gerente municipal, ¿qué verificación y cierre garantizan un informe técnicamente sólido? (Marque la respuesta correcta)",
+        opciones: [
+          "Contrastar cifras directamente en SIAF e INFOBRAS, verificar la vigencia de la base legal, evitar datos personales innecesarios y cerrar con conclusiones alineadas al objeto y recomendaciones con responsable y plazo",
+          "Emitir conclusiones generales sin citar la base legal vigente y dejar las recomendaciones abiertas sin plazo ni responsable",
+          "Copiar todo el expediente técnico de la obra en los antecedentes y basarse únicamente en reportes verbales sin revisar SIAF ni INFOBRAS",
+          "Omitir la diferencia entre el avance físico y financiero para evitar observaciones del Órgano de Control Institucional",
+          "Enviar el informe sin firma digital ni numeración única para acelerar el trámite administrativo"
+        ],
+        correctas: [0]
+      }
+    ];
+
+    let quizActivo = false;
+    let maxIntentos = 2;
+    let tiemposConfig = { basico: 10, intermedio: 15, avanzado: 20 };
+    let intentoActual = 1;
+    let preguntasExamen = [];
+    let firmaOrdenAnterior = '';
+    let idx = 0;
+    let aciertos = 0;
+    let tiempoTotal = 0;
+    let seleccion = new Set();
+    let timerInt = null;
+    let tiempoRestante = 0;
+    let respondida = false;
+
+    // ==================== ESCUDO ANTI-COPIA Y ANTI-CAPTURA ====================
+    function enEvaluacionActiva() {
+      return !document.getElementById('viewQuiz').classList.contains('hidden');
+    }
+
+    function limpiarPortapapeles() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText('Captura bloqueada - Evaluación protegida').catch(() => {});
+        }
+      } catch (err) {}
+    }
+
+    function activarEscudo(motivo = 'No está permitido realizar capturas de pantalla, copiar contenido, abrir herramientas de desarrollo ni abandonar la ventana del examen.') {
+      limpiarPortapapeles();
+      document.getElementById('mainCard').classList.add('blur-lock');
+      document.getElementById('shieldReason').textContent = motivo;
+      document.getElementById('shieldOverlay').classList.remove('hidden');
+    }
+
+    function desactivarEscudo() {
+      document.getElementById('shieldOverlay').classList.add('hidden');
+      document.getElementById('mainCard').classList.remove('blur-lock');
+    }
+
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('copy', e => {
+      e.preventDefault();
+      limpiarPortapapeles();
+      activarEscudo('El comando de copiar (Ctrl+C) está deshabilitado en esta evaluación.');
+    });
+    document.addEventListener('cut', e => {
+      e.preventDefault();
+      limpiarPortapapeles();
+    });
+    document.addEventListener('selectstart', e => {
+      if (e.target && e.target.tagName !== 'INPUT') e.preventDefault();
+    });
+
+    function manejarTeclasBloqueadas(e) {
+      const k = (e.key || '').toLowerCase();
+      const esPrintScreen = (e.key === 'PrintScreen' || e.code === 'PrintScreen' || e.keyCode === 44);
+      const esTeclaSistema = (e.key === 'Meta' || k === 'os' || e.metaKey);
+      const esAtajoCopia = (e.ctrlKey || e.metaKey) && ['c', 'x', 'u', 's', 'p', 'a'].includes(k);
+      const esDevTools = (e.key === 'F12' || e.keyCode === 123 || ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 's', '3', '4', '5'].includes(k)));
+
+      if (esPrintScreen || esAtajoCopia || esDevTools || (esTeclaSistema && enEvaluacionActiva())) {
+        e.preventDefault();
+        e.stopPropagation();
+        activarEscudo('Se bloqueó un intento de captura de pantalla, copiado o atajo no permitido.');
+      }
+    }
+
+    window.addEventListener('keydown', manejarTeclasBloqueadas, true);
+    window.addEventListener('keyup', manejarTeclasBloqueadas, true);
+
+    window.addEventListener('blur', () => {
+      if (enEvaluacionActiva()) {
+        activarEscudo('Se detectó pérdida de foco o herramienta de recorte/captura externa.');
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && enEvaluacionActiva()) {
+        activarEscudo('Se detectó cambio de pestaña o minimización durante el examen.');
+      }
+    });
+    // ========================================================================
+
+    function mezclarArray(arr) {
+      const copia = [...arr];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia;
+    }
+
+    function barajarPreguntasYOpciones() {
+      let mezcladas = mezclarArray(PREGUNTAS);
+      let firma = mezcladas.map(q => q.id).join('-');
+      let intentosBarajado = 0;
+
+      while (firmaOrdenAnterior && firma === firmaOrdenAnterior && intentosBarajado < 10) {
+        mezcladas = mezclarArray(PREGUNTAS);
+        firma = mezcladas.map(q => q.id).join('-');
+        intentosBarajado++;
+      }
+      firmaOrdenAnterior = firma;
+
+      return mezcladas.map(q => {
+        const opcionesIndexadas = q.opciones.map((texto, idxOrig) => ({
+          texto,
+          esCorrecta: q.correctas.includes(idxOrig)
+        }));
+        let opcionesBarajadas = mezclarArray(opcionesIndexadas);
+        if (opcionesBarajadas.map(o => o.texto).join('|') === q.opciones.join('|')) {
+          opcionesBarajadas = mezclarArray(opcionesIndexadas);
+        }
+        const nuevasCorrectas = [];
+        opcionesBarajadas.forEach((op, nuevoIdx) => {
+          if (op.esCorrecta) nuevasCorrectas.push(nuevoIdx);
+        });
+        return {
+          ...q,
+          opciones: opcionesBarajadas.map(o => o.texto),
+          correctas: nuevasCorrectas
+        };
+      });
+    }
+
+    function obtenerTiempoPregunta(nivel) {
+      const n = String(nivel || '').toLowerCase();
+      if (n.includes('bás') || n.includes('bas')) return Number(tiemposConfig.basico) || 10;
+      if (n.includes('ava')) return Number(tiemposConfig.avanzado) || 20;
+      return Number(tiemposConfig.intermedio) || 15;
+    }
+
+    async function checkStatus() {
+      const urlLimpia = (SCRIPT_URL || '').trim();
+      const badge = document.getElementById('statusBadge');
+      const txt = document.getElementById('statusText');
+      const btn = document.getElementById('btnIniciar');
+
+      if (!urlLimpia || urlLimpia.includes("PEGA_AQUI")) {
+        badge.className = 'badge offline';
+        txt.textContent = 'Falta pegar URL /exec en index.html';
+        return;
+      }
+      if (urlLimpia.includes("docs.google.com/spreadsheets")) {
+        badge.className = 'badge offline';
+        txt.textContent = 'Error: Pegaste el link de Sheets; debes pegar el /exec de Apps Script';
+        return;
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+      try {
+        const res = await fetch(`${urlLimpia}?action=status&t=${Date.now()}`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        const data = await res.json();
+
+        quizActivo = Boolean(data.activo);
+        if (data.intentos) maxIntentos = Number(data.intentos);
+        if (data.tiempos) {
+          tiemposConfig = {
+            basico: Number(data.tiempos.basico) || 10,
+            intermedio: Number(data.tiempos.intermedio) || 15,
+            avanzado: Number(data.tiempos.avanzado) || 20
+          };
+        }
+        document.getElementById('lblMaxIntentos').textContent = maxIntentos;
+        document.getElementById('lblTB').textContent = tiemposConfig.basico;
+        document.getElementById('lblTI').textContent = tiemposConfig.intermedio;
+        document.getElementById('lblTA').textContent = tiemposConfig.avanzado;
+
+        if (quizActivo) {
+          badge.className = 'badge online';
+          txt.textContent = 'Conectado';
+          if (btn.textContent !== 'Verificando ingreso...') {
+            btn.disabled = false;
+            btn.textContent = 'Iniciar Evaluación';
+          }
+        } else {
+          badge.className = 'badge offline';
+          txt.textContent = 'Desconectado (Actívalo en Panel Docente)';
+          btn.disabled = true;
+          btn.textContent = 'Esperando activación del docente...';
+        }
+      } catch (e) {
+        clearTimeout(timeoutId);
+        badge.className = 'badge offline';
+        txt.textContent = e.name === 'AbortError'
+          ? 'Tiempo agotado: revisa permisos de Apps Script (Cualquier persona)'
+          : 'Sin conexión: verifica que la URL /exec sea pública';
+      }
+    }
+
+    setInterval(checkStatus, 4000);
+    checkStatus();
+
+    async function iniciarQuiz() {
+      const dni = document.getElementById('dni').value.trim();
+      const nombre = document.getElementById('nombre').value.trim();
+      const msgEl = document.getElementById('loginMsg');
+      msgEl.textContent = '';
+
+      if (!dni || !nombre) {
+        msgEl.textContent = 'Por favor, completa tu Código/DNI y tus Nombres y Apellidos.';
+        return;
+      }
+
+      const btn = document.getElementById('btnIniciar');
+      btn.disabled = true;
+      btn.textContent = 'Verificando ingreso...';
+
+      try {
+        const url = `${SCRIPT_URL.trim()}?action=start&dni=${encodeURIComponent(dni)}&nombre=${encodeURIComponent(nombre)}&t=${Date.now()}`;
+        const resp = await fetch(url).then(r => r.json());
+
+        if (!resp.ok) {
+          msgEl.textContent = resp.msg || 'No se pudo iniciar la evaluación.';
+          btn.disabled = false;
+          btn.textContent = 'Iniciar Evaluación';
+          return;
+        }
+
+        intentoActual = Number(resp.intento) || 1;
+        if (resp.maxIntentos) maxIntentos = Number(resp.maxIntentos);
+        if (resp.tiempos) tiemposConfig = resp.tiempos;
+
+        preguntasExamen = barajarPreguntasYOpciones();
+        idx = 0;
+        aciertos = 0;
+        tiempoTotal = 0;
+
+        const wm = document.getElementById('watermarkLayer');
+        wm.textContent = `${dni} • ${nombre.toUpperCase()}\n${dni} • ${nombre.toUpperCase()}`;
+        wm.classList.remove('hidden');
+
+        document.getElementById('viewLogin').classList.add('hidden');
+        document.getElementById('viewEnd').classList.add('hidden');
+        document.getElementById('viewQuiz').classList.remove('hidden');
+        mostrarPregunta();
+      } catch (e) {
+        msgEl.textContent = 'Error de conexión al iniciar. Intenta nuevamente.';
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Evaluación';
+      }
+    }
+
+    function iniciarSegundoIntento() {
+      document.getElementById('btnSegundoIntento').classList.add('hidden');
+      iniciarQuiz();
+    }
+
+    function mostrarPregunta() {
+      const p = preguntasExamen[idx];
+      seleccion.clear();
+      respondida = false;
+
+      document.getElementById('qFeedback').classList.add('hidden');
+      document.getElementById('btnConfirmar').classList.remove('hidden');
+      const btnSig = document.getElementById('btnSiguiente');
+      btnSig.classList.add('hidden');
+      btnSig.disabled = false;
+      btnSig.textContent = (idx + 1 < preguntasExamen.length) ? 'Siguiente pregunta →' : 'Finalizar y ver mi nota';
+
+      document.getElementById('qMeta').textContent = `Intento ${intentoActual} • Pregunta ${idx + 1}/${preguntasExamen.length} • Nivel ${p.nivel}`;
+      document.getElementById('qText').textContent = p.texto;
+
+      const cont = document.getElementById('qOptions');
+      cont.innerHTML = '';
+      p.opciones.forEach((op, i) => {
+        const div = document.createElement('div');
+        div.className = 'opt';
+        div.id = `opt_${i}`;
+        div.innerHTML = `<span>${String.fromCharCode(65 + i)}) ${op}</span><span class="opt-tag"></span>`;
+        div.onclick = () => {
+          if (respondida) return;
+          if (p.correctas.length === 1) {
+            seleccion.clear();
+            cont.querySelectorAll('.opt').forEach(el => el.classList.remove('selected'));
+            seleccion.add(i);
+            div.classList.add('selected');
+          } else {
+            if (seleccion.has(i)) {
+              seleccion.delete(i);
+              div.classList.remove('selected');
+            } else {
+              seleccion.add(i);
+              div.classList.add('selected');
+            }
+          }
+        };
+        cont.appendChild(div);
+      });
+
+      const duracion = obtenerTiempoPregunta(p.nivel);
+      tiempoRestante = duracion;
+      document.getElementById('qTimer').textContent = tiempoRestante;
+
+      clearInterval(timerInt);
+      timerInt = setInterval(() => {
+        tiempoRestante--;
+        document.getElementById('qTimer').textContent = Math.max(0, tiempoRestante);
+        if (tiempoRestante <= 0) {
+          verificarRespuesta(true);
+        }
+      }, 1000);
+    }
+
+    function verificarRespuesta(porTiempo = false) {
+      if (respondida) return;
+      respondida = true;
+      clearInterval(timerInt);
+
+      const p = preguntasExamen[idx];
+      const duracion = obtenerTiempoPregunta(p.nivel);
+      tiempoTotal += (duracion - Math.max(0, tiempoRestante));
+
+      const correctSet = new Set(p.correctas);
+      const selArr = Array.from(seleccion).sort((a, b) => a - b).join(',');
+      const corArr = [...p.correctas].sort((a, b) => a - b).join(',');
+      const esCorrecta = (selArr === corArr);
+      if (esCorrecta) aciertos++;
+
+      const totalPreguntas = preguntasExamen.length;
+      const notaParcial = Number(((aciertos / totalPreguntas) * 20).toFixed(2));
+      const desaciertosActuales = totalPreguntas - aciertos;
+      const dni = document.getElementById('dni').value.trim();
+
+      const progUrl = `${SCRIPT_URL.trim()}?action=progress&dni=${encodeURIComponent(dni)}&intento=${intentoActual}&nota=${notaParcial}&aciertos=${aciertos}&desaciertos=${desaciertosActuales}&tiempo=${tiempoTotal}&t=${Date.now()}`;
+      fetch(progUrl, { keepalive: true }).catch(() => {});
+
+      p.opciones.forEach((_, i) => {
+        const el = document.getElementById(`opt_${i}`);
+        el.classList.remove('selected');
+        el.style.cursor = 'default';
+        const tag = el.querySelector('.opt-tag');
+
+        if (correctSet.has(i)) {
+          el.classList.add('correct-box');
+          tag.textContent = seleccion.has(i) ? '✓ Correcta' : '✓ Era correcta';
+        } else if (seleccion.has(i)) {
+          el.classList.add('wrong-box');
+          tag.textContent = '✗ Incorrecta';
+        }
+      });
+
+      const letrasCorrectas = [...p.correctas]
+        .sort((a, b) => a - b)
+        .map(i => `${String.fromCharCode(65 + i)}) ${p.opciones[i]}`)
+        .join(' | ');
+
+      const fb = document.getElementById('qFeedback');
+      fb.classList.remove('hidden', 'fb-ok', 'fb-err');
+      if (esCorrecta) {
+        fb.classList.add('fb-ok');
+        fb.textContent = '¡Respuesta correcta!';
+      } else {
+        fb.classList.add('fb-err');
+        fb.innerHTML = `${porTiempo ? '⏱ Se agotó el tiempo.' : '✗ Respuesta incorrecta.'}<br>Alternativa(s) correcta(s): <strong>${letrasCorrectas}</strong>`;
+      }
+
+      document.getElementById('btnConfirmar').classList.add('hidden');
+      document.getElementById('btnSiguiente').classList.remove('hidden');
+    }
+
+    async function avanzarPregunta() {
+      idx++;
+      if (idx < preguntasExamen.length) {
+        mostrarPregunta();
+      } else {
+        const btnSig = document.getElementById('btnSiguiente');
+        btnSig.disabled = true;
+        btnSig.textContent = 'Guardando calificación...';
+
+        const totalPreguntas = preguntasExamen.length;
+        const notaNum = Number(((aciertos / totalPreguntas) * 20).toFixed(2));
+        const notaFormateada = notaNum.toFixed(2);
+        const desaciertosFinales = totalPreguntas - aciertos;
+        const dni = document.getElementById('dni').value.trim();
+
+        try {
+          const url = `${SCRIPT_URL.trim()}?action=finish&dni=${encodeURIComponent(dni)}&intento=${intentoActual}&nota=${notaNum}&aciertos=${aciertos}&desaciertos=${desaciertosFinales}&tiempo=${tiempoTotal}&t=${Date.now()}`;
+          await fetch(url);
+        } catch (e) {}
+
+        document.getElementById('watermarkLayer').classList.add('hidden');
+        document.getElementById('viewQuiz').classList.add('hidden');
+        document.getElementById('viewEnd').classList.remove('hidden');
+        document.getElementById('endStudentMsg').textContent = `Intento ${intentoActual} registrado correctamente.`;
+        document.getElementById('finalNotaDecimal').textContent = notaFormateada;
+        document.getElementById('finalAciertosFrac').textContent = `${aciertos}/${totalPreguntas}`;
+
+        const btn2 = document.getElementById('btnSegundoIntento');
+        if (intentoActual < maxIntentos && quizActivo) {
+          btn2.classList.remove('hidden');
+        } else {
+          btn2.classList.add('hidden');
+        }
+      }
+    }
+  </script>
+</body>
+</html>
